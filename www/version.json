@@ -1,0 +1,6 @@
+{
+  "version": "1.0.0",
+  "versionCode": 1,
+  "apkUrl": "https://indicreader.github.io/daylight-saving/app/india-dst-v1.0.0.apk",
+  "notes": "Initial release with Light/Dark/System themes, 12H/24H toggle, all Indian States/UTs, and direct GitHub Pages updater."
+}
