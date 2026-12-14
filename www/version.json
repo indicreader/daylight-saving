@@ -1,6 +1,6 @@
 {
-  "version": "1.1.0",
-  "versionCode": 2,
-  "apkUrl": "https://indicreader.github.io/daylight-saving/app/india-dst-v1.1.0.apk",
-  "notes": "Responsive screen-adapted layout, themed status bar, and Home Screen Clock Widget."
+  "version": "1.2.0",
+  "versionCode": 3,
+  "apkUrl": "https://indicreader.github.io/daylight-saving/app/india-dst-v1.2.0.apk",
+  "notes": "Per-state Daylight Saving calculation using each state's solar meridian + day-length DST, synced to Home Screen Widget."
 }

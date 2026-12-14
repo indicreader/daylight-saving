@@ -33,13 +33,16 @@ public class DstWidgetProvider extends AppWidgetProvider {
     private static void updateOne(Context context, AppWidgetManager mgr, int appWidgetId) {
         SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         boolean use12h = sp.getBoolean("use12h", false);
+        int offsetMin = sp.getInt("offsetMin", -30);
+        String stateName = sp.getString("stateName", "Rajasthan");
+        boolean summerOn = sp.getBoolean("summerOn", false);
 
-        Calendar ist = Calendar.getInstance(TimeZone.getTimeZone("GMT+05:30"));
-        int month = ist.get(Calendar.MONTH) + 1;
-        boolean dstOn = (month >= 4 && month <= 9);
-
-        String dstTz = dstOn ? "GMT+06:30" : "GMT+05:30";
-        String badge = dstOn ? "DST ON (+60m)" : "DST OFF (IST)";
+        int totalUtcMin = 330 + offsetMin;
+        String sign = totalUtcMin >= 0 ? "+" : "-";
+        int absMin = Math.abs(totalUtcMin);
+        String dstTz = String.format("GMT%s%02d:%02d", sign, absMin / 60, absMin % 60);
+        String offSign = offsetMin >= 0 ? "+" : "";
+        String badge = stateName + " (" + offSign + offsetMin + "m)";
         String fmt = use12h ? "hh:mm a" : "HH:mm";
 
         RemoteViews rv = new RemoteViews(context.getPackageName(), R.layout.widget_dst);
@@ -49,7 +52,7 @@ public class DstWidgetProvider extends AppWidgetProvider {
         rv.setCharSequence(R.id.widget_ist, "setFormat12Hour", fmt);
         rv.setCharSequence(R.id.widget_ist, "setFormat24Hour", fmt);
         rv.setTextViewText(R.id.widget_badge, badge);
-        rv.setTextColor(R.id.widget_badge, dstOn ? 0xFFF59E0B : 0xFF38BDF8);
+        rv.setTextColor(R.id.widget_badge, summerOn ? 0xFFF59E0B : 0xFF38BDF8);
 
         Intent open = new Intent(context, MainActivity.class);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);

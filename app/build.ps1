@@ -13,7 +13,7 @@ $GenDir = "$BuildDir\gen"
 $ClassesDir = "$BuildDir\classes"
 $DexDir = "$BuildDir\dex"
 $Keystore = "$AppDir\indiadst.keystore"
-$OutApk = "$AppDir\india-dst-v1.1.0.apk"
+$OutApk = "$AppDir\india-dst-v1.2.0.apk"
 
 Remove-Item $BuildDir -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $AssetsDir, $GenDir, $ClassesDir, $DexDir | Out-Null

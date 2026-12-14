@@ -100,10 +100,13 @@ public class MainActivity extends Activity {
 
     public class AppBridge {
         @JavascriptInterface
-        public void syncPrefs(boolean use12h, String themeMode) {
+        public void syncPrefs(boolean use12h, String themeMode, int offsetMin, String stateName, boolean summerOn) {
             getSharedPreferences(DstWidgetProvider.PREFS, MODE_PRIVATE).edit()
                     .putBoolean("use12h", use12h)
                     .putString("theme", themeMode)
+                    .putInt("offsetMin", offsetMin)
+                    .putString("stateName", stateName)
+                    .putBoolean("summerOn", summerOn)
                     .apply();
             applySystemBars(themeMode);
             DstWidgetProvider.updateAll(MainActivity.this);
