@@ -1,11 +1,17 @@
 package com.vijayprakash.indiadst;
 
 import android.app.Activity;
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.view.View;
+import android.view.Window;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -29,6 +35,9 @@ public class MainActivity extends Activity {
         ws.setDomStorageEnabled(true);
         ws.setAllowFileAccess(true);
 
+        SharedPreferences sp = getSharedPreferences(DstWidgetProvider.PREFS, MODE_PRIVATE);
+        applySystemBars(sp.getString("theme", "system"));
+
         webView.addJavascriptInterface(new AppBridge(), "AndroidApp");
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -47,6 +56,38 @@ public class MainActivity extends Activity {
         webView.loadUrl("file:///android_asset/index.html");
     }
 
+    private void applySystemBars(final String themeMode) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                boolean isLight;
+                if ("light".equals(themeMode)) {
+                    isLight = true;
+                } else if ("dark".equals(themeMode)) {
+                    isLight = false;
+                } else {
+                    int night = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+                    isLight = (night != Configuration.UI_MODE_NIGHT_YES);
+                }
+                Window w = getWindow();
+                int bg = isLight ? 0xFFF1F5F9 : 0xFF0B1120;
+                w.setStatusBarColor(bg);
+                w.setNavigationBarColor(bg);
+                if (Build.VERSION.SDK_INT >= 23) {
+                    int flags = w.getDecorView().getSystemUiVisibility();
+                    if (isLight) {
+                        flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                        if (Build.VERSION.SDK_INT >= 26) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    } else {
+                        flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                        if (Build.VERSION.SDK_INT >= 26) flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    }
+                    w.getDecorView().setSystemUiVisibility(flags);
+                }
+            }
+        });
+    }
+
     private void postStatus(final String msg) {
         runOnUiThread(new Runnable() {
             @Override
@@ -58,6 +99,29 @@ public class MainActivity extends Activity {
     }
 
     public class AppBridge {
+        @JavascriptInterface
+        public void syncPrefs(boolean use12h, String themeMode) {
+            getSharedPreferences(DstWidgetProvider.PREFS, MODE_PRIVATE).edit()
+                    .putBoolean("use12h", use12h)
+                    .putString("theme", themeMode)
+                    .apply();
+            applySystemBars(themeMode);
+            DstWidgetProvider.updateAll(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void requestPinWidget() {
+            if (Build.VERSION.SDK_INT >= 26) {
+                AppWidgetManager mgr = AppWidgetManager.getInstance(MainActivity.this);
+                if (mgr.isRequestPinAppWidgetSupported()) {
+                    ComponentName provider = new ComponentName(MainActivity.this, DstWidgetProvider.class);
+                    mgr.requestPinAppWidget(provider, null, null);
+                    return;
+                }
+            }
+            postStatus("Long-press your home screen -> Widgets -> India DST Clock.");
+        }
+
         @JavascriptInterface
         public void downloadAndInstallApk(final String apkUrl) {
             if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {

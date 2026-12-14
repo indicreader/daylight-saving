@@ -3,23 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0f172a">
-  <title>India Private DST Clock</title>
+  <meta name="theme-color" content="#0b1120">
+  <title>India Private DST</title>
   <style>
     :root {
       --bg: #0b1120;
-      --card: #111827;
-      --tile: rgba(255, 255, 255, 0.04);
-      --border: #1f2937;
+      --surface: #111827;
+      --tile: rgba(255, 255, 255, 0.045);
+      --border: rgba(255, 255, 255, 0.10);
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
       --warm: #f59e0b;
-      --btn-bg: #0f172a;
+      --btn-bg: #1e293b;
     }
     html[data-theme="light"] {
       --bg: #f1f5f9;
-      --card: #ffffff;
+      --surface: #ffffff;
       --tile: #f8fafc;
       --border: #cbd5e1;
       --text: #0f172a;
@@ -31,7 +31,7 @@
     @media (prefers-color-scheme: light) {
       html[data-theme="system"] {
         --bg: #f1f5f9;
-        --card: #ffffff;
+        --surface: #ffffff;
         --tile: #f8fafc;
         --border: #cbd5e1;
         --text: #0f172a;
@@ -41,41 +41,45 @@
         --btn-bg: #e2e8f0;
       }
     }
-    * { box-sizing: border-box; }
-    body {
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
       margin: 0;
-      min-height: 100vh;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
       background: var(--bg);
       color: var(--text);
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
       transition: background 0.2s, color 0.2s;
     }
-    .card {
+    body {
+      display: flex;
+      flex-direction: column;
+      padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    }
+    .shell {
       width: 100%;
-      max-width: 420px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 22px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+      max-width: 680px;
+      margin: 0 auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
     }
     .top {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      margin-bottom: 14px;
+      padding: 4px 2px;
     }
-    .loc { font-size: 13px; font-weight: 700; color: var(--muted); }
-    .top-right { display: flex; align-items: center; gap: 6px; }
+    .loc { font-size: clamp(14px, 3.6vw, 17px); font-weight: 700; color: var(--muted); }
+    .top-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .badge {
       font-size: 11px;
       font-weight: 700;
-      padding: 4px 10px;
+      padding: 6px 11px;
       border-radius: 999px;
       background: rgba(56, 189, 248, 0.14);
       color: var(--accent);
@@ -87,86 +91,101 @@
       border-color: rgba(245, 158, 11, 0.4);
     }
     .pill-btn {
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 700;
-      padding: 4px 9px;
+      padding: 6px 12px;
       border-radius: 999px;
       background: var(--btn-bg);
       color: var(--text);
       border: 1px solid var(--border);
       cursor: pointer;
     }
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: clamp(20px, 5vw, 32px);
+      text-align: center;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.18);
+    }
     .clock {
-      font-size: 50px;
+      font-size: clamp(48px, 15vw, 84px);
       font-weight: 800;
       letter-spacing: -0.03em;
       font-variant-numeric: tabular-nums;
-      line-height: 1.05;
-      margin: 6px 0 4px;
+      line-height: 1.02;
+      margin: 4px 0 8px;
     }
-    .sec { font-size: 20px; color: var(--muted); font-weight: 600; }
-    .ampm { font-size: 16px; color: var(--accent); font-weight: 700; margin-left: 4px; }
-    .date { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+    .sec { font-size: clamp(20px, 5vw, 32px); color: var(--muted); font-weight: 600; }
+    .ampm { font-size: clamp(15px, 3.8vw, 22px); color: var(--accent); font-weight: 700; margin-left: 6px; }
+    .date { font-size: clamp(13px, 3.2vw, 15px); color: var(--muted); }
     .grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 14px;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
     }
     .tile {
-      background: var(--tile);
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px;
+      border-radius: 18px;
+      padding: 16px;
     }
-    .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-    .v { font-size: 17px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .v { font-size: clamp(18px, 4.5vw, 24px); font-weight: 700; margin-top: 6px; font-variant-numeric: tabular-nums; }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
     .row {
       display: flex;
-      gap: 8px;
+      gap: 10px;
       align-items: center;
       justify-content: space-between;
       background: var(--tile);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 12px;
-      font-size: 12px;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 13px;
       color: var(--muted);
-      margin-bottom: 10px;
     }
     select, input[type="url"] {
-      max-width: 72%;
+      width: 62%;
       background: var(--btn-bg);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 5px 8px;
-      font-size: 12px;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13px;
     }
     .action-btn {
       width: 100%;
-      padding: 10px 14px;
-      border-radius: 12px;
+      padding: 13px 16px;
+      border-radius: 14px;
       border: none;
       background: var(--accent);
       color: #ffffff;
       font-weight: 700;
-      font-size: 13px;
+      font-size: 14px;
       cursor: pointer;
-      margin-top: 6px;
     }
-    .action-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .seg {
-      display: flex;
-      gap: 6px;
+    .action-btn.secondary {
+      background: var(--btn-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
     }
+    .seg { display: flex; gap: 6px; }
     .seg button {
-      padding: 5px 10px;
-      border-radius: 8px;
+      padding: 6px 12px;
+      border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--btn-bg);
       color: var(--text);
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
     }
@@ -175,30 +194,26 @@
       color: #ffffff;
       border-color: var(--accent);
     }
-    .status {
+    .status { font-size: 12px; color: var(--muted); min-height: 16px; }
+    .footer {
+      text-align: center;
       font-size: 12px;
       color: var(--muted);
-      margin-top: 8px;
-      min-height: 16px;
-    }
-    .footer {
-      margin-top: 16px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
-      text-align: center;
-      font-size: 11px;
-      color: var(--muted);
       line-height: 1.6;
+      padding: 4px 0;
     }
-    .footer a {
-      color: var(--accent);
-      text-decoration: none;
-      font-weight: 700;
+    .footer a { color: var(--accent); text-decoration: none; font-weight: 700; }
+    @media (orientation: landscape) and (max-height: 520px) {
+      .main-stack { display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px; align-items: stretch; }
     }
+    @media (min-width: 640px) {
+      .main-stack { display: flex; flex-direction: column; gap: 14px; }
+    }
+    .main-stack { display: flex; flex-direction: column; gap: 12px; }
   </style>
 </head>
 <body>
-  <div class="card">
+  <div class="shell">
     <div class="top">
       <div class="loc">India Private DST</div>
       <div class="top-right">
@@ -209,9 +224,11 @@
     </div>
 
     <!-- Main Clock View -->
-    <div id="clockView">
-      <div class="clock"><span id="mainTime">--:--</span><span id="mainSec" class="sec">:--</span><span id="mainAmPm" class="ampm"></span></div>
-      <div id="dateLine" class="date">Loading...</div>
+    <div id="clockView" class="main-stack">
+      <div class="hero">
+        <div class="clock"><span id="mainTime">--:--</span><span id="mainSec" class="sec">:--</span><span id="mainAmPm" class="ampm"></span></div>
+        <div id="dateLine" class="date">Loading...</div>
+      </div>
 
       <div class="grid">
         <div class="tile"><div class="k">Real IST</div><div id="istTime" class="v">--:--</div></div>
@@ -257,10 +274,12 @@
           <option value="PY">Puducherry</option>
         </select>
       </div>
+
+      <button id="pinWidgetBtn" class="action-btn secondary" type="button">Add Clock Widget to Home Screen</button>
     </div>
 
     <!-- Settings View -->
-    <div id="settingsView" style="display:none;">
+    <div id="settingsView" class="panel" style="display:none;">
       <div class="row">
         <span>Theme</span>
         <div class="seg">
@@ -281,14 +300,14 @@
     </div>
 
     <div class="footer">
-      <div>Version <span id="appVerLabel">1.0.0</span></div>
+      <div>Version <span id="appVerLabel">1.1.0</span></div>
       <div>made with love by <a id="instaLink" href="https://www.instagram.com/thevijayprakash/" target="_blank" rel="noopener noreferrer">vijay prakash</a></div>
     </div>
   </div>
 
   <script>
     (function () {
-      const APP_VERSION = '1.0.0';
+      const APP_VERSION = '1.1.0';
       const DEFAULT_UPDATE_URL = 'https://indicreader.github.io/daylight-saving/version.json';
 
       const citySel = document.getElementById('citySel');
@@ -299,6 +318,7 @@
       const updateUrlInput = document.getElementById('updateUrlInput');
       const checkUpdateBtn = document.getElementById('checkUpdateBtn');
       const installApkBtn = document.getElementById('installApkBtn');
+      const pinWidgetBtn = document.getElementById('pinWidgetBtn');
       const updateStatus = document.getElementById('updateStatus');
       const themeBtns = document.querySelectorAll('[data-theme-opt]');
 
@@ -317,11 +337,18 @@
         if (savedUrl) updateUrlInput.value = savedUrl;
       } catch (e) {}
 
+      function syncNativePrefs() {
+        if (window.AndroidApp && typeof window.AndroidApp.syncPrefs === 'function') {
+          window.AndroidApp.syncPrefs(use12h, theme);
+        }
+      }
+
       function applyTheme(t) {
         theme = t;
         document.documentElement.setAttribute('data-theme', t);
         themeBtns.forEach(b => b.classList.toggle('active', b.getAttribute('data-theme-opt') === t));
         try { localStorage.setItem('rj_dst_theme', t); } catch (e) {}
+        syncNativePrefs();
       }
       applyTheme(theme);
 
@@ -336,6 +363,7 @@
         use12h = !use12h;
         try { localStorage.setItem('rj_dst_12h', use12h ? '1' : '0'); } catch (e) {}
         syncFmtBtn();
+        syncNativePrefs();
         tick();
       };
 
@@ -346,9 +374,17 @@
 
       settingsBtn.onclick = function () {
         inSettings = !inSettings;
-        clockView.style.display = inSettings ? 'none' : 'block';
-        settingsView.style.display = inSettings ? 'block' : 'none';
+        clockView.style.display = inSettings ? 'none' : 'flex';
+        settingsView.style.display = inSettings ? 'flex' : 'none';
         settingsBtn.textContent = inSettings ? 'Back' : 'Settings';
+      };
+
+      pinWidgetBtn.onclick = function () {
+        if (window.AndroidApp && typeof window.AndroidApp.requestPinWidget === 'function') {
+          window.AndroidApp.requestPinWidget();
+        } else {
+          alert('Long-press your home screen -> Widgets -> India DST');
+        }
       };
 
       updateUrlInput.onchange = function () {
