@@ -232,13 +232,19 @@
 
       <div class="grid">
         <div class="tile"><div class="k">Real IST</div><div id="istTime" class="v">--:--</div></div>
-        <div class="tile"><div class="k">DST Offset</div><div id="dstOffset" class="v">+0 min</div></div>
+        <div class="tile"><div class="k">DST Offset (vs IST)</div><div id="dstOffset" class="v">+0 min</div></div>
+      </div>
+
+      <div class="grid">
+        <div class="tile"><div class="k">Ujjain Zero (75.78°E)</div><div id="ujjainDelta" class="v">+0m · EoT 0m</div></div>
+        <div class="tile"><div class="k">Vedic Ghati · Dinamana</div><div id="vedicTime" class="v">--G --P</div></div>
       </div>
 
       <div class="row">
         <span>State / UT</span>
         <select id="citySel">
           <option value="26.9124,75.7873,Rajasthan">Rajasthan — Jaipur</option>
+          <option value="23.1765,75.7849,Ujjain (Madhya Rekha)">Ujjain — Madhya Rekha (Zero Line)</option>
           <option value="16.5062,80.6480,Andhra Pradesh">Andhra Pradesh — Amaravati</option>
           <option value="27.0844,93.6053,Arunachal Pradesh">Arunachal Pradesh — Itanagar</option>
           <option value="26.1445,91.7362,Assam">Assam — Guwahati</option>
@@ -346,22 +352,52 @@
         };
       }
 
-      // Daylight Saving calculation:
-      // 1) Solar meridian offset from IST (82.5E), rounded to nearest 15-min step
-      // 2) Astronomical Summer DST (+60 min) when local day length > 12h (equinox to equinox)
+      // Hybrid Vedic-Modern Daylight Saving Calculation anchored on Ujjain Madhya Rekha (75.7849E):
+      // 1) Vedic Deshantara: longitudinal difference from Ujjain zero meridian ((lon - 75.7849) * 4 min)
+      // 2) Modern Equation of Time (EoT): orbital eccentricity + axial tilt correction
+      // 3) Ujjain Base Shift vs IST (82.5E): -26.86 min
+      // 4) Vedic Dinamana / Astronomical Daylength > 30 Ghatis (12h): +60 min Summer DST
+      const UJJAIN_LON = 75.7849;
+      const IST_LON = 82.5;
+
       function calcDstOffset(istDate, latDeg, lonDeg) {
-        const solarMin = Math.round(((lonDeg - 82.5) * 4) / 15) * 15;
         const start = new Date(istDate.getFullYear(), 0, 0);
         const dayOfYear = Math.floor((istDate - start) / 86400000);
         const b = (2 * Math.PI / 365) * (dayOfYear - 81);
+
+        // Modern Equation of Time (minutes)
+        const eotMin = 9.87 * Math.sin(2 * b) - 7.53 * Math.cos(b) - 1.5 * Math.sin(b);
+
+        // Vedic Deshantara from Ujjain zero meridian
+        const ujjainDeltaMin = (lonDeg - UJJAIN_LON) * 4;
+        const ujjainVsIstMin = (UJJAIN_LON - IST_LON) * 4; // -26.86 min
+        const solarMin = Math.round(ujjainVsIstMin + ujjainDeltaMin + eotMin);
+
+        // Solar declination & refraction-corrected Dinamana (daylight hours & Ghatis)
         const decl = (23.44 * Math.PI / 180) * Math.sin(b);
         const lat = latDeg * Math.PI / 180;
-        const cosHa = Math.max(-1, Math.min(1, -Math.tan(lat) * Math.tan(decl)));
+        const sinAlt = -0.01454; // -0.833 deg sunrise/sunset refraction
+        const cosHa = Math.max(-1, Math.min(1, (sinAlt - Math.sin(lat) * Math.sin(decl)) / (Math.cos(lat) * Math.cos(decl))));
         const dayHours = (2 * Math.acos(cosHa) * 180 / Math.PI) / 15;
-        const summerOn = dayHours > 12.0;
+        const dinamanaGhati = dayHours * 2.5; // 24h = 60 Ghatis
+
+        // Suryodaya (Local Sunrise in IST minutes) & live Vedic Ghati:Pala
+        const solarNoonIstMin = 720 - (lonDeg - IST_LON) * 4 - eotMin;
+        const sunriseIstMin = solarNoonIstMin - (dayHours * 30);
+        const nowIstMin = istDate.getHours() * 60 + istDate.getMinutes() + istDate.getSeconds() / 60;
+        const sinceSunrise = ((nowIstMin - sunriseIstMin) % 1440 + 1440) % 1440;
+        const ghati = Math.floor(sinceSunrise / 24);
+        const pala = Math.floor((sinceSunrise % 24) * 2.5);
+
+        const summerOn = dinamanaGhati > 30.0; // > 12h daylight
         const summerMin = summerOn ? 60 : 0;
         return {
           solarMin,
+          ujjainDeltaMin: Math.round(ujjainDeltaMin),
+          eotMin,
+          dinamanaGhati,
+          ghati,
+          pala,
           summerOn,
           summerMin,
           totalMin: solarMin + summerMin
@@ -379,6 +415,9 @@
         lastSyncedKey = key;
         if (window.AndroidApp && typeof window.AndroidApp.syncPrefs === 'function') {
           window.AndroidApp.syncPrefs(use12h, theme, dst.totalMin, st.name, dst.summerOn);
+        }
+        if (window.AndroidApp && typeof window.AndroidApp.syncLocation === 'function') {
+          window.AndroidApp.syncLocation(st.lat, st.lon);
         }
       }
 
@@ -505,10 +544,16 @@
         const istF = fmtHM(ist.getHours(), ist.getMinutes());
         document.getElementById('istTime').textContent = istF.ap ? istF.hm + ' ' + istF.ap : istF.hm;
         document.getElementById('dstOffset').textContent = `${offSign}${dst.totalMin} min`;
+
+        const uSign = dst.ujjainDeltaMin >= 0 ? '+' : '';
+        const eSign = dst.eotMin >= 0 ? '+' : '';
+        document.getElementById('ujjainDelta').textContent = `${uSign}${dst.ujjainDeltaMin}m · EoT ${eSign}${dst.eotMin.toFixed(1)}m`;
+        document.getElementById('vedicTime').textContent = `${pad(dst.ghati)}G ${pad(dst.pala)}P · ${dst.dinamanaGhati.toFixed(1)}G`;
+
         document.getElementById('dateLine').textContent = `${dstDate.toDateString()} · ${st.name} (${utcLabel})`;
 
         const badge = document.getElementById('dstBadge');
-        badge.textContent = dst.summerOn ? `DST ON (${offSign}${dst.totalMin}m)` : `SOLAR (${offSign}${dst.totalMin}m)`;
+        badge.textContent = dst.summerOn ? `UJJAIN DST (${offSign}${dst.totalMin}m)` : `UJJAIN SOLAR (${offSign}${dst.totalMin}m)`;
         badge.className = dst.summerOn ? 'badge dst' : 'badge';
 
         syncNativePrefs();

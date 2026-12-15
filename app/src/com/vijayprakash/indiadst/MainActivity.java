@@ -113,6 +113,15 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void syncLocation(double lat, double lon) {
+            getSharedPreferences(DstWidgetProvider.PREFS, MODE_PRIVATE).edit()
+                    .putFloat("lat", (float) lat)
+                    .putFloat("lon", (float) lon)
+                    .apply();
+            DstWidgetProvider.updateAll(MainActivity.this);
+        }
+
+        @JavascriptInterface
         public void requestPinWidget() {
             if (Build.VERSION.SDK_INT >= 26) {
                 AppWidgetManager mgr = AppWidgetManager.getInstance(MainActivity.this);
